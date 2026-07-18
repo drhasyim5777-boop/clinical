@@ -33,6 +33,24 @@ create table if not exists public.clinical_briefs (
 
 create index if not exists clinical_briefs_team_created_idx on public.clinical_briefs (team_id, created_at desc);
 
+-- Public, shareable workspace used by the no-sign-in version of the app.
+-- Never store patient-identifiable information in this table.
+create table if not exists public.public_update_briefs (
+  id uuid primary key default gen_random_uuid(),
+  topic text not null,
+  issuing_body text not null,
+  published_at text not null,
+  source_url text not null,
+  change_summary text not null,
+  practice_impact text not null default '',
+  review_required text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.public_update_briefs enable row level security;
+create policy "public can view public update briefs" on public.public_update_briefs for select using (true);
+create policy "public can create public update briefs" on public.public_update_briefs for insert with check (true);
+
 create or replace function public.is_team_member(check_team_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.team_members where team_id = check_team_id and user_id = auth.uid());
